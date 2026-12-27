@@ -73,6 +73,7 @@ export {
   wilson,
   mulberry32,
   bootstrapDiff,
+  pairedPermutationTest,
   judge,
   type WilsonInterval,
   type BootstrapOptions,
