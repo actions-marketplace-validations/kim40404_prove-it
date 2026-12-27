@@ -455,7 +455,7 @@ Add `$schema` to `prove-it.config.json` (or import `./schema.json` directly from
 
 ```text
 prove-it wizard
-prove-it init     [-c FILE] [--from-git N] [--verify CMD] [--skill SOURCE] [--force]
+prove-it init     [-c FILE] [--from-git N [--paths GLOB]] [--verify CMD] [--skill SOURCE] [--force]
 prove-it validate [-c FILE]
 prove-it plan     [-c FILE] [--runs N] [--parallel N] [--agent A] [--model M] [--skill SOURCE] [--tasks id1,id2]
 prove-it run      [-c FILE] [--runs N] [--parallel N] [--agent A] [--model M] [--skill SOURCE] [--tasks id1,id2] [--out DIR] [--keep]
@@ -471,6 +471,7 @@ prove-it --help | --version
 | `validate` | Validates `prove-it.config.json` against all arm, task, and schema constraints and prints total planned runs. |
 | `mcp` | Starts the built-in zero-dependency JSON-RPC 2.0 stdio MCP server (`prove_it_validate_config`, `prove_it_extract_git_tasks`, `prove_it_summarize_results`). |
 | `init --from-git N` | Extracts up to `N` tasks from git commits that modified both source and test files. |
+| `init --from-git N --paths GLOB` | Requires both a source file and a test file matching the quoted Git glob. Use `"src/auth/**"` for a subtree or `"*.py"` for any directory. All changed tests in a selected commit stay held out. |
 | `init --verify CMD` | Sets the `verify` shell command on generated tasks (default: `"npm test"`). |
 | `init --skill SRC` | Configures the skill arm's `source` and derived `name`. |
 | `init --force` | Overwrites an existing `prove-it.config.json`. |
