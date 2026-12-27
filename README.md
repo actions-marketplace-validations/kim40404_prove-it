@@ -25,11 +25,11 @@ npx prove-it-cli run --runs 5 --parallel 2
 </div>
 
 <p align="center">
-  <a href="./docs/media/prove-it-motion.mp4">
-    <img src="./docs/media/prove-it-motion.gif" alt="prove-it — Statistical Agent Skill A/B Harness Walkthrough" width="100%" />
+  <a href="https://kimsang-agent-suite.vercel.app/#prove-it">
+    <img src="./docs/media/prove-it-motion.gif" alt="prove-it — Architectural Launch Walkthrough" width="100%" />
   </a>
   <br/>
-  <sub>▶ Statistical A/B benchmark & worktree isolation walkthrough — <a href="./docs/media/prove-it-motion.mp4">watch full HD MP4</a></sub>
+  <sub>🔊 <strong>Watch 1080p HD Launch Film with Voiceover &amp; Sound Effects:</strong> <a href="https://kimsang-agent-suite.vercel.app/#prove-it">Play in Browser (Live Showcase)</a> · <a href="./docs/media/prove-it-motion.mp4">Download MP4</a></sub>
 </p>
 
 ---
@@ -703,6 +703,13 @@ The `prove-it` MCP server is listed on [Glama](https://glama.ai/mcp/servers/kim4
 
 - browse the server's tools and check its quality score
 - test the server online using [MCP Inspector](https://glama.ai/mcp/inspector) before installing anything
+
+---
+
+## Author & Commercial Integration
+
+Built and maintained by **Kimsang Silalahi** ([GitHub](https://github.com/kim40404) · [Portfolio](https://kimsilalahi.vercel.app) · [LinkedIn](https://www.linkedin.com/in/kimsang-silalahi-3a8b13308)).  
+Available for **remote Applied AI / Agent Infrastructure engineering roles** and **custom MCP, agent-security, and QA automation sprints** — reach out at [kimsilalahi@gmail.com](mailto:kimsilalahi@gmail.com).
 
 ---
 
