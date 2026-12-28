@@ -24,6 +24,7 @@ export interface ParsedCliArgs {
   force?: boolean | string;
   verify?: boolean | string;
   fromGit?: boolean | string;
+  paths?: boolean | string;
   skill?: boolean | string;
   runs?: boolean | string;
   parallel?: boolean | string;
@@ -40,7 +41,7 @@ const HELP = `prove-it — does that skill / CLAUDE.md / MCP actually help on YO
 
 Usage
   prove-it wizard
-  prove-it init     [--from-git N] [--verify "npm test"] [--skill owner/repo/path] [--force]
+  prove-it init     [--from-git N [--paths "src/**/*.ts"]] [--verify "npm test"] [--skill owner/repo/path] [--force]
   prove-it validate [-c prove-it.config.json]
   prove-it plan     [-c prove-it.config.json]
   prove-it run      [-c prove-it.config.json] [--runs N] [--parallel N] [--agent claude|codex|command]
@@ -66,10 +67,11 @@ export function parseArgs(argv: readonly string[]): ParsedCliArgs {
       continue;
     }
     if (a.startsWith('--')) {
-      const [k, v] = a.slice(2).split('=');
+      const [k, ...value] = a.slice(2).split('=');
       const key = k.replace(/-([a-z])/g, (_, c: string) => c.toUpperCase());
-      if (v !== undefined) args[key] = v;
-      else if (argv[i + 1] !== undefined && !argv[i + 1].startsWith('--')) args[key] = argv[++i];
+      const next = argv[i + 1];
+      if (value.length) args[key] = value.join('=');
+      else if (next !== undefined && next !== '-c' && !next.startsWith('--')) args[key] = argv[++i];
       else args[key] = true;
       continue;
     }
@@ -130,11 +132,18 @@ async function cmdInit(args: ParsedCliArgs): Promise<number> {
   }
   const verify = typeof args.verify === 'string' ? args.verify : 'npm test';
   let tasks: TaskSpec[] | undefined;
+  if (args.paths !== undefined && (!args.fromGit || typeof args.paths !== 'string' || !args.paths.trim())) {
+    console.error('--paths needs --from-git and a non-empty file glob.');
+    return 2;
+  }
   if (args.fromGit) {
     const repo = path.dirname(file);
     if (!(await isGitRepo(repo))) throw new Error('--from-git needs a git repository');
-    tasks = await tasksFromGit(repo, { count: Number(args.fromGit) || 5, verify });
-    if (!tasks.length) console.error('No commit touched both source and test files; wrote an example task instead.');
+    tasks = await tasksFromGit(repo, { count: Number(args.fromGit) || 5, verify, paths: args.paths });
+    if (!tasks.length) {
+      const filter = args.paths ? ` matching "${args.paths}"` : '';
+      console.error(`No commit touched both source and test files${filter}. Wrote an example task instead.`);
+    }
   }
   const cfg = exampleConfig({ verify, tasks: tasks?.length ? tasks : undefined });
   if (typeof args.skill === 'string') {

@@ -7,7 +7,7 @@ import { execFileSync } from 'node:child_process';
 import { normalizeConfig } from '../dist/config.js';
 import { runExperiment } from '../dist/run.js';
 import { tasksFromGit } from '../dist/tasks.js';
-import { main } from '../dist/cli.js';
+import { main, parseArgs } from '../dist/cli.js';
 
 process.env.PROVE_IT_QUIET = '1';
 const g = (cwd, ...a) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...a], { cwd, encoding: 'utf8' }).trim();
@@ -166,6 +166,51 @@ test('cli: invalid config exits 2, help exits 0', async () => {
   assert.equal(await main(['--help']), 0);
   assert.equal(await main(['nope']), 2);
   console.error = err; console.log = log;
+});
+
+test('parseArgs keeps equals in a path glob and does not treat -c as the glob', () => {
+  assert.equal(parseArgs(['init', '--paths=src/pack=one/**']).paths, 'src/pack=one/**');
+  const missing = parseArgs(['init', '--from-git', '1', '--paths', '-c', 'example.json']);
+  assert.equal(missing.paths, true);
+  assert.equal(missing.config, 'example.json');
+});
+
+test('init rejects --paths without a glob or --from-git', async (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'prove-it-paths-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const file = path.join(dir, 'prove-it.config.json');
+  assert.equal(await main(['init', '-c', file, '--paths', '*.py']), 2);
+  assert.equal(await main(['init', '-c', file, '--from-git', '1', '--paths']), 2);
+  assert.equal(fs.existsSync(file), false);
+});
+
+test('init --from-git --paths requires matching source and tests before counting a task', async (t) => {
+  const repo = makeRepo();
+  t.after(() => fs.rmSync(repo, { recursive: true, force: true }));
+  function commit(subject, files) {
+    for (const file of files) {
+      fs.mkdirSync(path.dirname(path.join(repo, file)), { recursive: true });
+      fs.appendFileSync(path.join(repo, file), '\n');
+    }
+    g(repo, 'add', '-A');
+    g(repo, 'commit', '-qm', subject);
+    return g(repo, 'rev-parse', 'HEAD');
+  }
+  const auth = commit('Auth change', ['src/auth/login.ts', 'src/auth/user/login.test.ts', 'test/check.js']);
+  const python = commit('Python change', ['lib/math.py', 'tests/test_math.py']);
+  commit('Only source matches', ['src/auth/login.ts', 'tests/test_math.py']);
+  commit('Only test matches', ['lib/math.py', 'src/auth/user/login.test.ts']);
+
+  const file = path.join(repo, 'prove-it.config.json');
+  assert.equal(await main(['init', '--from-git', '1', '--paths', 'src/auth/**', '-c', file]), 0);
+  const { tasks } = JSON.parse(fs.readFileSync(file, 'utf8'));
+  assert.equal(tasks.length, 1);
+  assert.deepEqual(tasks[0].hiddenTests, { ref: auth, paths: ['src/auth/user/login.test.ts', 'test/check.js'] });
+
+  const refs = async (paths) => (await tasksFromGit(repo, { paths })).map((task) => task.hiddenTests.ref);
+  assert.deepEqual(await refs('*.py'), [python]);
+  assert.deepEqual(await refs('src/**/*.ts'), [auth]);
+  assert.deepEqual(await refs('other/**'), []);
 });
 
 test('cli init --from-git writes config and .gitignore entry', async () => {

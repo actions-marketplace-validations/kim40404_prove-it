@@ -7,6 +7,8 @@ export interface TasksFromGitOptions {
   count?: number;
   verify?: string;
   scan?: number;
+  /** Repository-relative glob. A bare filename pattern matches at any depth. */
+  paths?: string;
 }
 
 export function isTestPath(p: string): boolean {
@@ -22,8 +24,9 @@ export function isTestPath(p: string): boolean {
  */
 export async function tasksFromGit(
   repo: string,
-  { count = 5, verify = 'npm test', scan = 200 }: TasksFromGitOptions = {},
+  { count = 5, verify = 'npm test', scan = 200, paths }: TasksFromGitOptions = {},
 ): Promise<TaskSpec[]> {
+  const glob = paths && (paths.includes('/') ? paths : `**/${paths}`);
   const logOut = await git(repo, 'log', '--no-merges', `-n${scan}`, '--format=%H%x1f%s%x1f%b%x1e');
   const tasks: TaskSpec[] = [];
   for (const entry of logOut.split('\x1e').map((e) => e.trim()).filter(Boolean)) {
@@ -35,6 +38,11 @@ export async function tasksFromGit(
     const tests = files.filter(isTestPath);
     const src = files.filter((f) => !isTestPath(f) && !/\.(md|txt|lock)$|package-lock\.json$/i.test(f));
     if (!tests.length || !src.length) continue;
+    if (glob) {
+      // Filter the commit, but keep the full set of held-out tests for verification.
+      const matches = new Set((await git(repo, 'diff', '--name-only', parent, sha, '--', `:(top,glob)${glob}`)).split('\n'));
+      if (!src.some((file) => matches.has(file)) || !tests.some((file) => matches.has(file))) continue;
+    }
     tasks.push({
       id: `${sha.slice(0, 7)}-${subject.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 40).replace(/-$/, '')}`,
       base: parent,
