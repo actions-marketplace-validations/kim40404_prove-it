@@ -103,6 +103,34 @@ export function bootstrapDiff(
   };
 }
 
+/** Two-sided Monte Carlo permutation test. Each [baseline, candidate] pair
+ * represents one independent task. Swap labels only within complete pairs. */
+export function pairedPermutationTest(
+  pairs: ReadonlyArray<readonly [number | null | undefined, number | null | undefined]>,
+  { iters = 4000, seed = 1337 }: Pick<BootstrapOptions, 'iters' | 'seed'> = {},
+): { diff: number | null; pValue: number | null; n: number } {
+  if (!Number.isSafeInteger(iters) || iters < 1) throw new RangeError('iters must be a positive integer');
+  const deltas: number[] = [];
+  for (const [a, b] of pairs) {
+    if (isNum(a) && isNum(b)) deltas.push(b - a);
+  }
+  const n = deltas.length;
+  const diff = mean(deltas);
+  if (n < MIN_N) return { diff, pValue: null, n };
+
+  // All permutations have the same denominator, so compare absolute sums.
+  const observed = Math.abs(deltas.reduce((sum, d) => sum + d, 0));
+  const rnd = mulberry32(seed);
+  let extreme = 0;
+  for (let i = 0; i < iters; i++) {
+    let sum = 0;
+    for (const d of deltas) sum += rnd() < 0.5 ? d : -d;
+    if (Math.abs(sum) >= observed) extreme++;
+  }
+  // Include the observed assignment so a finite sample never reports zero.
+  return { diff, pValue: (extreme + 1) / (iters + 1), n };
+}
+
 /** Fewer runs than this per arm are never called significant: a bootstrap of 1–2 values is meaningless. */
 export const MIN_N = 3;
 

@@ -506,6 +506,7 @@ import {
   analyzeResults,
   generateReports,
   bootstrapDiff,
+  pairedPermutationTest,
   wilson,
   type ProveItConfig,
   type ExperimentRunOutput,
@@ -543,6 +544,11 @@ const outcome: ExperimentRunOutput = await runExperiment(config, {
 const candidate = outcome.analysis.comparisons['candidate-skill'];
 const verdict: VerdictKind = candidate.verdict;
 console.log(`Verdict: ${verdict} (${candidate.headline})`);
+
+// One [baseline, candidate] observation per independent task, in matching units.
+// Incomplete pairs are omitted. Below three pairs the two-sided pValue is null.
+const paired = pairedPermutationTest([[15, 17], [42, 41], [9, 12]], { seed: 42 });
+// diff is the mean candidate minus baseline. This does not change report verdicts.
 
 // Standalone statistical primitives:
 const passInterval = wilson(18, 20); // { p: 0.9, lo: 0.699..., hi: 0.972... }
