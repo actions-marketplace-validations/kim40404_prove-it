@@ -68,7 +68,7 @@ test('full experiment in git worktrees: arms, stripping, hidden tests, stats, cl
     repo,
     agent: 'command',
     agentCommand: `node ${path.join(tools, 'agent.mjs')}`,
-    runsPerArm: 3,
+    runsPerArm: 5,
     parallel: 3,
     arms: [
       { name: 'baseline', type: 'baseline' },
@@ -82,7 +82,7 @@ test('full experiment in git worktrees: arms, stripping, hidden tests, stats, cl
   const out = path.join(tools, 'out');
   const { results, analysis } = await runExperiment(cfg, { outDir: out });
 
-  assert.equal(results.length, 9);
+  assert.equal(results.length, 15);
   assert.ok(results.every((r) => !r.error), results.map((r) => r.error).filter(Boolean).join('\n'));
   const by = (arm) => results.filter((r) => r.arm === arm);
   assert.ok(by('baseline').every((r) => !r.passed), 'baseline must fail: no CLAUDE.md, hidden test needs multiply');
@@ -102,7 +102,7 @@ test('full experiment in git worktrees: arms, stripping, hidden tests, stats, cl
   assert.equal(analysis.comparisons.tiny.verdict, 'INCONCLUSIVE');
   assert.ok(fs.readFileSync(path.join(out, 'report.html'), 'utf8').includes('PROVEN'));
   assert.ok(fs.existsSync(path.join(out, 'badge-rules.svg')));
-  assert.equal(fs.readFileSync(path.join(out, 'results.jsonl'), 'utf8').trim().split('\n').length, 9);
+  assert.equal(fs.readFileSync(path.join(out, 'results.jsonl'), 'utf8').trim().split('\n').length, 15);
 
   // user's checkout untouched, no worktrees left behind
   assert.equal(g(repo, 'status', '--porcelain'), before);

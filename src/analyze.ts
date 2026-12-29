@@ -4,10 +4,13 @@ import {
   median,
   stdev,
   wilson,
-  bootstrapDiff,
+  stratifiedBootstrapDiff,
+  stratifiedPermutationTest,
+  holm,
   judge,
   type BootstrapInterval,
   type OutcomeJudgment,
+  type Stratum,
   type WilsonInterval,
 } from './stats.js';
 
@@ -68,6 +71,8 @@ export interface ArmSummary {
 }
 
 export interface MetricComparison extends BootstrapInterval {
+  /** Permutation p value, Holm-adjusted across the efficiency metrics, unadjusted for pass rate. null when there are too few values. */
+  pValue: number | null;
   outcome: OutcomeJudgment;
 }
 
@@ -114,10 +119,29 @@ export const METRICS: readonly MetricSpec[] = [
   { key: 'durationMs', label: 'Agent time', lowerIsBetter: true, fmt: 'ms', minAbsDiff: 500 },
 ];
 
+const ALPHA = 0.05;
+/** Keeps the shuffles independent of the bootstrap draws, which use seeds from 1000. */
+const SHUFFLE_SEED = 1_000_000;
+
+/** False when even a perfect split of the runs could not confirm a change in cost, tokens, code or time. */
+export function canConfirmSavings(tasks: number, runsPerArm: number): boolean {
+  let splits = 1; // ways to deal 2n runs into two arms of n
+  for (let k = 1; k <= runsPerArm; k++) splits *= (runsPerArm + k) / k;
+  return 2 / splits ** tasks <= ALPHA / (METRICS.length - 1);
+}
+
 function values(rows: ReadonlyArray<RunRecord>, key: MetricKey): number[] {
   return rows
     .map((r) => (key === 'passed' ? (r.passed ? 1 : 0) : r[key]))
     .filter((v): v is number => typeof v === 'number' && Number.isFinite(v));
+}
+
+/** The metric's values grouped by task, as [reference arm, candidate arm]. */
+function byTask(ref: ReadonlyArray<RunRecord>, rows: ReadonlyArray<RunRecord>, key: MetricKey): Stratum[] {
+  return [...new Set(ref.map((r) => r.task))].map((task) => [
+    values(ref.filter((r) => r.task === task), key),
+    values(rows.filter((r) => r.task === task), key),
+  ]);
 }
 
 function summarizeMetric(rows: ReadonlyArray<RunRecord>, key: NumericMetricKey): MetricSummary {
@@ -158,9 +182,18 @@ export function analyze(
     .forEach((name, i) => {
       const rows = byArm[name];
       const c = {} as ArmMetricComparisons;
+      const seed = 1000 + i * 31;
+      const strata = METRICS.map((m) => byTask(ref, rows, m.key));
+      const tests = strata.map((s, j) => stratifiedPermutationTest(s, { seed: SHUFFLE_SEED + seed + j }));
+      // Pass rate decides HURTS, so it is tested on its own: sharing the correction would hide real regressions.
+      const pValues = [tests[0].pValue, ...holm(tests.slice(1).map((t) => t.pValue))];
       METRICS.forEach((m, j) => {
-        const ci = bootstrapDiff(values(ref, m.key), values(rows, m.key), { seed: 1000 + i * 31 + j });
-        const rawOutcome = judge(ci, m.lowerIsBetter);
+        const ci = stratifiedBootstrapDiff(strata[j], { seed: seed + j });
+        const pValue = pValues[j];
+        const judged = judge(ci, m.lowerIsBetter);
+        // The pooled fallback interval can point the other way when tasks have unequal run counts.
+        const agrees = pValue != null && pValue <= ALPHA && Math.sign(tests[j].diff!) === Math.sign(ci.diff!);
+        const rawOutcome = judged === 'unknown' || agrees ? judged : 'same';
         const outcome =
           m.minAbsDiff != null &&
           ci.diff != null &&
@@ -168,7 +201,7 @@ export function analyze(
           (rawOutcome === 'better' || rawOutcome === 'worse')
             ? 'same'
             : rawOutcome;
-        c[m.key] = { ...ci, outcome };
+        c[m.key] = { ...ci, pValue, outcome };
       });
       comparisons[name] = { ...c, verdict: verdict(c, summary[name].passes), headline: headline(c, rows.length) };
     });

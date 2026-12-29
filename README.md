@@ -151,7 +151,7 @@ Every week a new agent skill or `CLAUDE.md` template promises *"−50% token spe
 | **Environment hygiene** | Global `~/.claude` skills, local `CLAUDE.md`, and `.cursor/rules` silently leak into the "baseline" | Ephemeral `git worktree` per cell; strips `CLAUDE.md`, `AGENTS.md`, `.claude/skills`, `.cursor/rules`, and passes `--setting-sources project,local` |
 | **Diff & cost accounting** | Skill installation files pollute `git diff` line counts; token cache hits go unmeasured | Setup state is committed *before* agent launch (`setupSha`); diff metrics measure strictly agent-authored changes, and token parsers sum input + cache creation + cache read |
 | **Test integrity** | Agent sees and edits test assertions to make failing checks pass trivially | **Held-out hidden tests**: test changes from git history are withheld during agent execution and restored immediately prior to `verify` |
-| **Decision rule** | Cherry-picked averages with no uncertainty quantification | **Seeded 95% percentile bootstrap CIs** for deltas, **Wilson score intervals** for pass rates, `MIN_N = 3` sample floor, and a deterministic 5-state verdict (`PROVEN` / `MIXED` / `INCONCLUSIVE` / `WORSE` / `HURTS`) |
+| **Decision rule** | Cherry-picked averages with no uncertainty quantification | **Seeded 95% percentile bootstrap CIs** for deltas, backed by a **shuffle test within tasks** that is corrected for checking several metrics, **Wilson score intervals** for pass rates, `MIN_N = 3` sample floor, and a deterministic 5-state verdict (`PROVEN` / `MIXED` / `INCONCLUSIVE` / `WORSE` / `HURTS`) |
 | **Artifact portability** | Screenshots of terminal scrollback | Self-contained `report.html`, PR-ready `report.md`, machine-readable `summary.json` + `results.jsonl`, and shields-style `badge-<arm>.svg` |
 
 ---
@@ -159,7 +159,7 @@ Every week a new agent skill or `CLAUDE.md` template promises *"−50% token spe
 ## Sample Output & Artifacts
 
 ```text
-minimal-diff vs baseline: PROVEN — +38 pts pass rate · −50% cost · 8 runs
+minimal-diff vs baseline: PROVEN — −50% cost · −44% tokens · 8 runs
 
 | Metric        | baseline        | minimal-diff     |
 |---------------|-----------------|------------------|
@@ -170,10 +170,10 @@ minimal-diff vs baseline: PROVEN — +38 pts pass rate · −50% cost · 8 runs
 | Agent time    | 0.1s            | 0.1s             |
 
 Δ vs baseline (mean difference, 95% bootstrap CI):
-| Pass rate     | +38 pts [+13, +75] ✅         |
+| Pass rate     | +38 pts [+13, +75] ➖         |
 | Cost (USD)    | −50% [−$0.041, −$0.041] ✅    |
 | Tokens        | −44% [−8,169, −8,160] ✅      |
-| Lines changed | −79% [−19, −4] ✅             |
+| Lines changed | −79% [−19, −4] ➖             |
 | Agent time    | +3% [−0.0s, +0.0s] ➖         |
 ```
 
@@ -309,16 +309,19 @@ LLM coding agents exhibit high run-to-run variance. Reporting raw sample means w
 
 For each candidate arm $B$ compared against reference arm $A$ (default: first arm, typically `baseline`) across metric $m \in \{\text{passed}, \text{costUsd}, \text{totalTokens}, \text{linesChanged}, \text{durationMs}\}$:
 
-1. Draw $K = 4{,}000$ independent bootstrap resamples $A^*_k$ (size $n_A$) and $B^*_k$ (size $n_B$) with replacement using a seeded 32-bit `mulberry32` PRNG (`seed = 1000 + armIdx * 31 + metricIdx`).
+1. Within each task, draw $K = 4{,}000$ independent bootstrap resamples $A^*_k$ (size $n_A$) and $B^*_k$ (size $n_B$) with replacement using a seeded 32-bit `mulberry32` PRNG (`seed = 1000 + armIdx * 31 + metricIdx`).
 2. Compute the resampled mean difference for each replicate:
    $$\Delta^*_k = \frac{1}{n_B}\sum_{x \in B^*_k} x - \frac{1}{n_A}\sum_{y \in A^*_k} y$$
-3. Sort $\{\Delta^*_1, \dots, \Delta^*_K\}$ and extract the $1 - \alpha = 95\%$ percentile interval:
+3. Average $\Delta^*_k$ over the tasks, weighted by each task's number of runs, so that a mix of cheap and expensive tasks does not widen the interval. Each task's resampled deviations are scaled by $\sqrt{n/(n-1)}$. With a single task, or one run per task, all runs are resampled together without scaling.
+4. Sort $\{\Delta^*_1, \dots, \Delta^*_K\}$ and extract the $1 - \alpha = 95\%$ percentile interval:
    $$\left[\text{lo}, \text{hi}\right] = \left[\Delta^*_{\lfloor (\alpha/2) K \rfloor},\; \Delta^*_{\lceil (1 - \alpha/2) K \rceil - 1}\right]$$
-4. Report observed difference $\hat{\Delta} = \bar{B} - \bar{A}$ and relative delta $\hat{\Delta}_{\text{rel}} = (\bar{B} - \bar{A}) / |\bar{A}|$.
+5. Report observed difference $\hat{\Delta} = \bar{B} - \bar{A}$ and relative delta $\hat{\Delta}_{\text{rel}} = (\bar{B} - \bar{A}) / |\bar{A}|$.
 
 **Significance & Sample-Size Floor:**
 - **`MIN_N = 3` guard:** When $\min(n_A, n_B) < 3$, `judge()` returns `'unknown'`. A bootstrap over 1–2 observations cannot support significance claims.
 - **Strict zero-exclusion:** An outcome is labeled `'better'` or `'worse'` **only** when the entire 95% interval lies strictly on one side of zero ($\text{hi} < 0$ or $\text{lo} > 0$).
+- **Shuffle test within tasks:** The interval alone is too narrow with few runs. So the arm labels are also shuffled $20{,}000$ times inside each task, to see how often chance gives a difference this large. The p values of the four efficiency metrics are Holm-adjusted, because checking four metrics gives four chances of a false alarm. Pass rate is tested on its own, so that real regressions are not hidden by that correction. An outcome is `'better'` or `'worse'` only when its p value is $\le 0.05$ as well.
+- **Smallest useful plans:** 1 task × 5 runs, 2 tasks × 3 runs, 3 tasks × 2 runs, or 8 tasks × 1 run. Anything smaller cannot confirm a change in cost, tokens, code or time, however large, and `prove-it plan` warns about it.
 - **Timing noise floor:** `durationMs` applies a `500ms` practical-significance threshold (`minAbsDiff: 500`) so sub-second OS process-spawning jitter never triggers false efficiency verdicts.
 
 ### 2. Wilson Score Intervals for Pass-Rate Proportions
@@ -337,7 +340,7 @@ Each candidate arm receives one of five mutually exclusive `VerdictKind` classif
 |---|---|---|
 | **`PROVEN`** | `passed` is significantly **better**, **OR** `passed` is unchanged (`passes > 0`) with $\ge 1$ efficiency metric significantly **better** and **0** metrics significantly **worse** | Adopt: measurably improves task success or reduces cost/code/time at equal reliability |
 | **`MIXED`** | `passed` is unchanged (`passes > 0`), $\ge 1$ efficiency metric is significantly **better**, and $\ge 1$ is significantly **worse** | Trade-off: inspect `report.html` (e.g., smaller diffs but higher token spend due to extra turns) |
-| **`INCONCLUSIVE`** | No metric clears the 95% CI (or `< 3` runs per arm, or `0` passes without a significant drop vs. baseline) | Underpowered or neutral: increase `runsPerArm` or add representative tasks before deciding |
+| **`INCONCLUSIVE`** | No metric clears both the 95% CI and the shuffle test (or `< 3` runs per arm, or `0` passes without a significant drop vs. baseline) | Underpowered or neutral: increase `runsPerArm` or add representative tasks before deciding |
 | **`WORSE`** | `passed` is unchanged (`passes > 0`), **0** metrics are significantly **better**, and $\ge 1$ efficiency metric is significantly **worse** | Reject: adds token/cost/latency overhead with no measurable correctness gain |
 | **`HURTS`** | `passed` is significantly **worse** | Reject immediately: instruction actively degrades task completion on your codebase |
 
@@ -421,7 +424,7 @@ Add `$schema` to `prove-it.config.json` (or import `./schema.json` directly from
 | `agent` | `"claude" \| "codex" \| "command"` | `"claude"` | Headless agent driver. |
 | `agentCommand` | `string \| null` | `null` | Shell command template required when `agent === "command"`. Supports `{prompt_file}`, `{workdir}`, `{config_dir}` placeholders plus `PROVE_IT_PROMPT`, `PROVE_IT_PROMPT_FILE`, `PROVE_IT_TASK_ID`, and `PROVE_IT_WORKDIR` env vars. |
 | `model` | `string \| null` | `null` | Model identifier passed via `--model` (`null` uses the agent CLI's default). |
-| `runsPerArm` | `integer >= 1` | `3` | Independent repetitions per `(task, arm)` pair. Must be $\ge 3$ (across runs $\times$ tasks) to reach statistical significance. |
+| `runsPerArm` | `integer >= 1` | `3` | Independent repetitions per `(task, arm)` pair. With a single task, use at least `5`: fewer runs cannot confirm a saving. |
 | `parallel` | `integer >= 1` | `1` | Maximum concurrent workspace cells. Git worktree mutations are serialized safely with an internal mutex. |
 | `timeoutSec` | `integer >= 1` | `900` | Per-run agent execution timeout in seconds (kills the entire process tree on timeout, including `taskkill /T /F` on Windows). |
 | `verifyTimeoutSec` | `integer >= 1` | `300` | Verification command timeout in seconds. |
@@ -697,7 +700,7 @@ npm run demo         # executes the 16-run offline simulated experiment
 
 - [ ] **Resumable experiments (`--resume <dir>`)** — continue interrupted runs from partial `results.jsonl` checkpoints
 - [ ] **Hard budget circuit breaker (`--max-cost <usd>`)** — halt worker pool cleanly once cumulative spend crosses a threshold
-- [ ] **Task-paired bootstrap analysis** — stratify bootstrap resampling within task blocks for higher statistical power on heterogeneous task suites
+- [x] **Task-paired analysis** — bootstrap resampling and a shuffle test within task blocks for higher statistical power on heterogeneous task suites
 - [ ] **Additional first-class runners** — Cursor CLI and Gemini CLI adapters with native token/cost telemetry
 - [ ] **Reusable GitHub Action (`kim40404/prove-it@v1`)** — turn-key PR comment + SVG badge updater for skill maintainers
 - [ ] **Open Skill Leaderboard** — reproducible `prove-it.config.json` + `results.jsonl` benchmarks across the most-starred community skills

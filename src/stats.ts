@@ -20,6 +20,12 @@ export interface BootstrapInterval {
   n: [number, number];
 }
 
+/** One task's values as [baseline runs, candidate runs]. */
+export type Stratum = readonly [
+  ReadonlyArray<number | null | undefined>,
+  ReadonlyArray<number | null | undefined>,
+];
+
 export type OutcomeJudgment = 'better' | 'worse' | 'same' | 'unknown';
 
 export function mean(xs: ReadonlyArray<number | null | undefined>): number | null {
@@ -101,6 +107,119 @@ export function bootstrapDiff(
     rel: ma ? (mb - ma) / Math.abs(ma) : null,
     n: [A.length, B.length],
   };
+}
+
+/** Tasks with at least one value on both sides, and the share of all their runs that each one holds. */
+function completeStrata(strata: ReadonlyArray<Stratum>): { a: number[]; b: number[]; weight: number }[] {
+  const kept = strata
+    .map(([a, b]) => ({ a: a.filter(isNum), b: b.filter(isNum) }))
+    .filter(({ a, b }) => a.length && b.length);
+  const total = kept.reduce((sum, { a, b }) => sum + a.length + b.length, 0);
+  return kept.map(({ a, b }) => ({ a, b, weight: (a.length + b.length) / total }));
+}
+
+/**
+ * Like bootstrapDiff, but resamples inside each task, so tasks of different size do not widen the interval.
+ * With equal run counts the difference is the same as mean(b) - mean(a) over all runs.
+ * Falls back to bootstrapDiff for a single task, or when a task has one run on a side and so shows no spread.
+ */
+export function stratifiedBootstrapDiff(
+  strata: ReadonlyArray<Stratum>,
+  { iters = 4000, seed = 1337, alpha = 0.05 }: BootstrapOptions = {},
+): BootstrapInterval {
+  const tasks = completeStrata(strata);
+  const A = tasks.flatMap(({ a }) => a);
+  const B = tasks.flatMap(({ b }) => b);
+  if (tasks.length < 2 || tasks.some(({ a, b }) => a.length < 2 || b.length < 2)) {
+    return bootstrapDiff(A, B, { iters, seed, alpha });
+  }
+  const rnd = mulberry32(seed);
+  const resampledError = (v: number[], m: number): number => {
+    let sum = 0;
+    for (let j = 0; j < v.length; j++) sum += v[(rnd() * v.length) | 0];
+    // Resampling n values understates their spread by sqrt((n - 1) / n), which matters at 2 to 5 runs per task.
+    return (sum / v.length - m) * Math.sqrt(v.length / (v.length - 1));
+  };
+  const means = tasks.map(({ a, b }) => [mean(a)!, mean(b)!]);
+  const ma = tasks.reduce((sum, { weight }, t) => sum + weight * means[t][0], 0);
+  const mb = tasks.reduce((sum, { weight }, t) => sum + weight * means[t][1], 0);
+  const diffs = new Float64Array(iters);
+  for (let i = 0; i < iters; i++) {
+    let d = mb - ma;
+    tasks.forEach(({ a, b, weight }, t) => {
+      d += weight * (resampledError(b, means[t][1]) - resampledError(a, means[t][0]));
+    });
+    diffs[i] = d;
+  }
+  diffs.sort();
+  return {
+    diff: mb - ma,
+    lo: diffs[Math.floor((alpha / 2) * iters)],
+    hi: diffs[Math.min(iters - 1, Math.ceil((1 - alpha / 2) * iters) - 1)],
+    rel: ma ? (mb - ma) / Math.abs(ma) : null,
+    n: [A.length, B.length],
+  };
+}
+
+/**
+ * Two-sided Monte Carlo permutation test over repeated runs: shuffles the arm labels inside each task.
+ * The smallest p it can give is set by the design. One task with 3 runs per arm never goes below 0.1.
+ */
+export function stratifiedPermutationTest(
+  strata: ReadonlyArray<Stratum>,
+  { iters = 20000, seed = 1337 }: Pick<BootstrapOptions, 'iters' | 'seed'> = {},
+): { diff: number | null; pValue: number | null; n: [number, number] } {
+  if (!Number.isSafeInteger(iters) || iters < 1) throw new RangeError('iters must be a positive integer');
+  let scale = 0;
+  const tasks = completeStrata(strata).map(({ a, b, weight }) => {
+    const values = [...a, ...b];
+    for (const v of values) scale = Math.max(scale, Math.abs(v));
+    // weight * (mean(b) - mean(a)), written so that only the sum of b changes between shuffles.
+    const perB = weight * (1 / a.length + 1 / b.length);
+    return { values, na: a.length, nb: b.length, perB, offset: (weight * values.reduce((x, y) => x + y, 0)) / a.length };
+  });
+  const n: [number, number] = [tasks.reduce((s, t) => s + t.na, 0), tasks.reduce((s, t) => s + t.nb, 0)];
+  if (!tasks.length) return { diff: null, pValue: null, n };
+  const statistic = (): number => {
+    let d = 0;
+    for (const { values, na, perB, offset } of tasks) {
+      let sum = 0;
+      for (let i = na; i < values.length; i++) sum += values[i];
+      d += perB * sum - offset;
+    }
+    return d;
+  };
+  const diff = statistic();
+  if (Math.min(...n) < MIN_N) return { diff, pValue: null, n };
+
+  // Equal splits can differ in the last digits because the values are added in another order.
+  const observed = Math.abs(diff) - 1e-9 * scale;
+  const rnd = mulberry32(seed);
+  let extreme = 0;
+  for (let i = 0; i < iters; i++) {
+    for (const { values, na } of tasks) {
+      for (let j = values.length - 1; j >= na; j--) {
+        const k = (rnd() * (j + 1)) | 0;
+        const v = values[j];
+        values[j] = values[k];
+        values[k] = v;
+      }
+    }
+    if (Math.abs(statistic()) >= observed) extreme++;
+  }
+  return { diff, pValue: (extreme + 1) / (iters + 1), n };
+}
+
+/** Holm-adjusted p values: comparing each with 0.05 keeps the chance of any false alarm at 5%. Nulls stay null. */
+export function holm(pValues: ReadonlyArray<number | null>): (number | null)[] {
+  const order = pValues.flatMap((p, i) => (p == null ? [] : [{ p, i }])).sort((x, y) => x.p - y.p);
+  const adjusted: (number | null)[] = pValues.map(() => null);
+  let floor = 0;
+  order.forEach(({ p, i }, rank) => {
+    floor = Math.max(floor, Math.min(1, p * (order.length - rank)));
+    adjusted[i] = floor;
+  });
+  return adjusted;
 }
 
 /** Two-sided Monte Carlo permutation test. Each [baseline, candidate] pair

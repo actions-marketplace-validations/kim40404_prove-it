@@ -34,6 +34,7 @@ export {
   METRICS,
   analyze,
   analyzeResults,
+  canConfirmSavings,
   verdict,
   headline,
   type MetricKey,
@@ -74,11 +75,15 @@ export {
   mulberry32,
   bootstrapDiff,
   pairedPermutationTest,
+  stratifiedBootstrapDiff,
+  stratifiedPermutationTest,
+  holm,
   judge,
   type WilsonInterval,
   type BootstrapOptions,
   type BootstrapInterval,
   type OutcomeJudgment,
+  type Stratum,
 } from './stats.js';
 
 export {

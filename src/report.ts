@@ -149,7 +149,7 @@ export function renderMarkdown(analysis: ExperimentAnalysis, meta: ExperimentMet
       `| ${m.label} | ${others.map((a) => `${fmtDelta(comparisons[a][m.key], m)} ${icon(comparisons[a][m.key].outcome)}`).join(' | ')} |`,
     );
   }
-  lines.push('', '✅ significantly better · ❌ significantly worse · ➖ not significant', '');
+  lines.push('', '✅ significantly better · ❌ significantly worse · ➖ not significant (interval includes zero, or the shuffle test within tasks does not agree)', '');
   return lines.join('\n');
 }
 
@@ -249,7 +249,7 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:
 <h1>prove-it report</h1>
 <div class="muted">Agent <code>${h(meta.agent)}</code>${meta.model ? ` · model <code>${h(meta.model)}</code>` : ''} · ${meta.tasks} tasks × ${meta.runsPerArm} runs × ${arms.length} arms = <b>${analysis.totalRuns} runs</b> · ${h(meta.date)}</div>
 <div class="cards">${cards}</div>
-<h2>Δ vs <code>${h(compareTo)}</code></h2><p class="muted">Mean difference with 95% bootstrap confidence interval. Green/red only when the whole interval is on one side of zero.</p>
+<h2>Δ vs <code>${h(compareTo)}</code></h2><p class="muted">Mean difference with 95% bootstrap confidence interval. Green/red only when the whole interval is on one side of zero and a shuffle test within tasks agrees.</p>
 <table><thead><tr><th>Metric</th>${others.map((a) => `<th>${h(a)}</th>`).join('')}</tr></thead><tbody>${deltaRows}</tbody></table>
 <h2>Per arm</h2><div class="charts">${bars}</div>
 <table><thead><tr><th>Metric</th>${arms.map((a) => `<th>${h(a)}</th>`).join('')}</tr></thead><tbody>${armRows}</tbody></table>

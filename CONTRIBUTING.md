@@ -41,7 +41,7 @@ npm run demo         # Runs the 16-cell offline simulated experiment (no API key
 | `src/workspace.ts` | Mutex-locked `git worktree` / directory-copy isolation, baseline instruction stripping (`STRIP`), GitHub/local skill installation, `node_modules` linking, pre-agent `setupSha` commit, pure agent `diffStats`, and held-out `restoreHiddenTests` |
 | `src/runners.ts` | Headless agent drivers (`claude`, `codex`, `command`), stdin prompt piping, process-tree timeouts, and JSON/JSONL usage parsers |
 | `src/run.ts` | Interleaved cell scheduler (`run -> task -> arm`), bounded concurrency worker pool, fail-fast broken-agent circuit breaker, and `results.jsonl` streaming |
-| `src/stats.ts` | Seeded `mulberry32` PRNG, 95% percentile `bootstrapDiff`, 95% `wilson` score intervals, and `MIN_N = 3` `judge` |
+| `src/stats.ts` | Seeded `mulberry32` PRNG, 95% percentile `bootstrapDiff` and `stratifiedBootstrapDiff`, `stratifiedPermutationTest` with `holm` correction, 95% `wilson` score intervals, and `MIN_N = 3` `judge` |
 | `src/analyze.ts` | Per-arm metric aggregation, practical-significance floor (`500ms` on `durationMs`), 5-state `verdict` classifier, and human `headline` formatter |
 | `src/report.ts` | Self-contained `report.html`, GFM `report.md`, `summary.json`, and Shields-style `badge-<arm>.svg` |
 | `src/index.ts` | Public programmatic TypeScript API barrel exports |
@@ -72,9 +72,9 @@ You can benchmark any CLI agent immediately via `"agent": "command"`, `"agentCom
 
 Any change touching `src/workspace.ts`, `src/run.ts`, `src/stats.ts`, or `src/analyze.ts` **must preserve these invariants**:
 
-1. **Deterministic Reproducibility:** All bootstrap resampling must go through `mulberry32` with deterministic seeds (`1000 + armIdx * 31 + metricIdx`). Re-running `prove-it report <dir>` on identical `results.jsonl` must produce byte-for-byte identical intervals and verdicts.
+1. **Deterministic Reproducibility:** All bootstrap resampling must go through `mulberry32` with deterministic seeds (`1000 + armIdx * 31 + metricIdx`), and all label shuffles with that seed plus `1000000`. Re-running `prove-it report <dir>` on identical `results.jsonl` must produce byte-for-byte identical intervals and verdicts.
 2. **Sample-Size Floor (`MIN_N = 3`):** Never report `'better'` or `'worse'` when either arm has fewer than 3 valid numeric observations. Small runs must resolve to `'unknown'` / `'INCONCLUSIVE'`.
-3. **Strict Zero-Exclusion on 95% CIs:** An effect is statistically significant only when the entire `[lo, hi]` interval lies strictly below `0` or strictly above `0`. Never round a near-miss interval into `PROVEN`.
+3. **Strict Zero-Exclusion on 95% CIs:** An effect is statistically significant only when the entire `[lo, hi]` interval lies strictly below `0` or strictly above `0`. Never round a near-miss interval into `PROVEN`. The p value of the within-task shuffle test must also be at most `0.05` (Holm-adjusted across the four efficiency metrics, unadjusted for pass rate): an interval from 3 to 5 runs is too narrow to decide on its own.
 4. **Pre-Agent Setup Commit (`setupSha`):** Baseline stripping, arm file installation (`CLAUDE.md`, `SKILL.md`, `.mcp.json`), and `cfg.setup` must be committed to the temporary worktree *before* launching the agent. `diffStats` measures strictly `git diff --cached setupSha` so a 500-line `SKILL.md` never inflates `linesChanged`.
 5. **Held-Out Test Isolation (`hiddenTests`):** Held-out test files from `--from-git` commits must never exist in the worktree while the agent is running, and must be restored *after* `diffStats()` and *before* `task.verify`.
 6. **Crash / Timeout Non-Pass Invariant:** If the agent process exits non-zero, reports `agentError`, or hits `timeoutSec`, `rec.passed` must be `false` even if the unmodified workspace happens to pass `task.verify`.
