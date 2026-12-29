@@ -406,7 +406,9 @@ test('cli: non-TTY 0-args prints help without entering wizard, validate works, a
   const serverJson = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'server.json'), 'utf8'));
   const pkgJson = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'package.json'), 'utf8'));
   assert.equal(pkgJson.version, '0.1.3');
+  assert.equal(pkgJson.mcpName, 'io.github.kim40404/prove-it');
   assert.equal(pkgJson.dependencies, undefined, 'must keep 0 runtime npm dependencies');
   assert.equal(serverJson.version, '0.1.3');
-  assert.equal(serverJson.packages[0].version, '0.1.3');
+  assert.equal(serverJson.packages[0].registryType, 'oci');
+  assert.equal(serverJson.packages[0].identifier, 'ghcr.io/kim40404/prove-it:0.1.3');
 });

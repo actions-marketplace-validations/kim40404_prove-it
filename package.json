@@ -2,6 +2,7 @@
   "name": "prove-it-cli",
   "version": "0.1.3",
   "description": "A/B test any agent skill, CLAUDE.md or MCP on YOUR repo. One command, real numbers, confidence intervals, shareable badge.",
+  "mcpName": "io.github.kim40404/prove-it",
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
