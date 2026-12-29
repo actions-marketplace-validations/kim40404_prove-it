@@ -106,7 +106,7 @@ test('mcp server: initialize (2024-11-05 & 2025-06-18), notifications/initialize
   assert.equal(responses[0].id, 1);
   assert.equal(responses[0].result.protocolVersion, '2024-11-05');
   assert.equal(responses[0].result.serverInfo.name, 'prove-it');
-  assert.equal(responses[0].result.serverInfo.version, '0.1.2');
+  assert.equal(responses[0].result.serverInfo.version, '0.1.3');
 
   assert.equal(responses[1].id, 2);
   assert.equal(responses[1].result.protocolVersion, '2025-06-18');
@@ -368,7 +368,7 @@ test('wizard: piped stdin drives init --from-git, validate, and report workflows
   assert.ok(fs.existsSync(path.join(savedDir, 'badge-precision.svg')));
 });
 
-test('cli: non-TTY 0-args prints help without entering wizard, validate works, and exports match v0.1.2', async () => {
+test('cli: non-TTY 0-args prints help without entering wizard, validate works, and exports match v0.1.3', async () => {
   const zeroArgRes = spawnSync(process.execPath, [BIN_PATH], {
     cwd: REPO_ROOT,
     input: '',
@@ -405,8 +405,8 @@ test('cli: non-TTY 0-args prints help without entering wizard, validate works, a
 
   const serverJson = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'server.json'), 'utf8'));
   const pkgJson = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'package.json'), 'utf8'));
-  assert.equal(pkgJson.version, '0.1.2');
+  assert.equal(pkgJson.version, '0.1.3');
   assert.equal(pkgJson.dependencies, undefined, 'must keep 0 runtime npm dependencies');
-  assert.equal(serverJson.version, '0.1.2');
-  assert.equal(serverJson.packages[0].version, '0.1.2');
+  assert.equal(serverJson.version, '0.1.3');
+  assert.equal(serverJson.packages[0].version, '0.1.3');
 });

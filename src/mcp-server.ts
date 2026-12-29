@@ -72,9 +72,9 @@ function getServerVersion(): string {
     const pkg = JSON.parse(
       fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8'),
     ) as { version?: string };
-    return pkg.version ?? '0.1.2';
+    return pkg.version ?? '0.1.3';
   } catch {
-    return '0.1.2';
+    return '0.1.3';
   }
 }
 

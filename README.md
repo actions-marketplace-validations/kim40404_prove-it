@@ -102,7 +102,7 @@ Validate `prove-it.config.json` or regenerate statistical HTML reports & SVG bad
 
 ```yaml
 - name: Validate prove-it benchmark config
-  uses: kim40404/prove-it@v0.1.2
+  uses: kim40404/prove-it@v0.1.3
   with:
     command: validate
 ```
