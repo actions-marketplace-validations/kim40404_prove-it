@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { analyze } from './analyze.js';
+import { analyze, canConfirmSavings } from './analyze.js';
 import {
   CONFIG_FILE,
   loadConfig,
@@ -203,7 +203,9 @@ function cmdPlan(args: ParsedCliArgs): number {
   console.log(`Tasks:  ${cfg.tasks.map((t) => t.id).join(', ')}`);
   console.log(`Runs:   ${cells.length} total (${cfg.tasks.length} × ${cfg.arms.length} × ${cfg.runsPerArm}), parallel ${cfg.parallel}`);
   console.log(`Ref:    deltas are measured against "${cfg.compareTo}"`);
-  if (cfg.runsPerArm * cfg.tasks.length < 10) {
+  if (!canConfirmSavings(cfg.tasks.length, cfg.runsPerArm)) {
+    console.log('\nWarning: this plan is too small to confirm a change in cost, tokens, code or time, however large. Add tasks, or use --runs 5 or more.');
+  } else if (cfg.runsPerArm * cfg.tasks.length < 10) {
     console.log('\nTip: fewer than 10 runs per arm rarely gives a significant result. Aim for 20+.');
   }
   return 0;

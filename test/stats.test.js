@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { mean, median, stdev, wilson, bootstrapDiff, judge } from '../dist/stats.js';
 
-import { mulberry32, pairedPermutationTest } from '../dist/index.js';
+import { holm, mulberry32, pairedPermutationTest, stratifiedBootstrapDiff, stratifiedPermutationTest } from '../dist/index.js';
 
 test('paired permutations omit incomplete tasks together and respect the sample floor', () => {
   assert.deepEqual(pairedPermutationTest([]), { n: 0, diff: null, pValue: null });
@@ -84,4 +84,44 @@ test('fewer than 3 runs per side is never significant', () => {
   const x = bootstrapDiff([10], [1], { seed: 2 });
   assert.equal(judge(x, true), 'unknown');
   assert.equal(judge(bootstrapDiff([10, 10, 10], [1, 1, 1]), true), 'better');
+});
+
+test('stratified permutations match the exact tail and use only complete tasks', () => {
+  // One task, 3 against 3, fully separated: 2 of the 20 equally likely splits are this extreme.
+  const strata = [[[1, 2, 3], [4, 5, 6]]];
+  const one = stratifiedPermutationTest(strata, { seed: 5 });
+  assert.equal(one.diff, 3);
+  assert.ok(Math.abs(one.pValue - 0.1) < 0.01, `p=${one.pValue}`);
+  assert.deepEqual(one, stratifiedPermutationTest(strata, { seed: 5 }));
+  // Two such tasks: 2 of 400, however different the tasks are.
+  const two = stratifiedPermutationTest([...strata, [[100, 200, 300], [400, 500, 600]]], { seed: 5 });
+  assert.ok(Math.abs(two.pValue - 0.005) < 0.002, `p=${two.pValue}`);
+  assert.equal(stratifiedPermutationTest([[[7, 7, 7], [7, 7, 7]]]).pValue, 1);
+  assert.deepEqual(stratifiedPermutationTest([[[1, 2], [3, 4]], [[null], [9]]]), { diff: 2, pValue: null, n: [2, 2] });
+  assert.throws(() => stratifiedPermutationTest([], { iters: 0 }), RangeError);
+});
+
+test('stratified permutations compare tiny values on their own scale', () => {
+  const p = stratifiedPermutationTest([[[1e-10, 2e-10, 3e-10, 1e-10, 2e-10], [8e-10, 9e-10, 7e-10, 8e-10, 9e-10]]]).pValue;
+  assert.ok(p < 0.02, `p=${p}`);
+});
+
+test('stratified bootstrap ignores size differences between tasks', () => {
+  const small = [[1, 1.1, 0.9], [0.7, 0.77, 0.63]];
+  const large = [[100, 110, 90], [70, 77, 63]];
+  const within = stratifiedBootstrapDiff([small, large], { seed: 1 });
+  const pooled = bootstrapDiff([...small[0], ...large[0]], [...small[1], ...large[1]], { seed: 1 });
+  assert.ok(Math.abs(within.diff - pooled.diff) < 1e-9);
+  assert.ok(within.hi < 0 && pooled.hi > 0);
+  // With one task, or one run per task, there is no spread within tasks to use: same numbers as bootstrapDiff.
+  assert.deepEqual(stratifiedBootstrapDiff([small], { seed: 1 }), bootstrapDiff(...small, { seed: 1 }));
+  assert.deepEqual(stratifiedBootstrapDiff([[[1], [2]], [[3], [5]]], { seed: 1 }), bootstrapDiff([1, 3], [2, 5], { seed: 1 }));
+});
+
+test('holm adjusts in order, stays monotone and skips missing p values', () => {
+  const adjusted = holm([0.01, null, 0.04, 0.03]);
+  assert.equal(adjusted[1], null);
+  [0.03, 0.06, 0.06].forEach((want, i) => assert.ok(Math.abs(adjusted[[0, 2, 3][i]] - want) < 1e-12));
+  assert.deepEqual(holm([0.9, 0.8]), [1, 1]);
+  assert.deepEqual(holm([]), []);
 });
