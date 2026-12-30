@@ -709,23 +709,17 @@ npm run demo         # executes the 16-run offline simulated experiment
 
 ---
 
-## Zero-Install Remote HTTP MCP, Cloud API & Glama
+## Open-Core Editions: Free Local CLI vs. Managed Cloud & Engineering Services
 
-Run statistical A/B agent evaluations and Wilson confidence-interval checks remotely with zero local setup:
+| Edition | Who It's For | Capabilities Included | Get Started |
+| :--- | :--- | :--- | :--- |
+| **Community CLI (`MIT`, Free)** | Individual devs benchmarking locally | Local git-worktree A/B runner & `stdio` MCP; runs on your own workstation compute & LLM keys. | `npx prove-it-cli init` |
+| **Managed Cloud Evaluation API** | CI/CD pipelines & SaaS platforms | Hosted statistical evaluation & Wilson CI endpoints with zero local setup and managed REST SLA. | [RapidAPI ($0–$49/mo)](https://rapidapi.com/KimiSilalahi766/api/ai-agent-security-firewall-and-qa-suite) · [Apify Store](https://apify.com/kimsangsilalahi) |
+| **Enterprise CI Gates & Custom MCP** | Engineering teams shipping AI agents | **[Enterprise CI Non-Regression Gate Pack ($19)](https://ko-fi.com/s/82815aa626)** or **[Custom MCP + AgentWall Guardrails ($750)](https://contra.com/s/UOQPPc6r-custom-mcp-server-and-sub-millisecond-agent-security-guardrail)**. | [Hire on Contra](https://contra.com/kimsang_silalahi_akl5uz44/services) |
 
 - **Zero-Install Remote Streamable HTTP MCP URL:** `https://kimsang-agent-suite.vercel.app/api/mcp/prove-it`
-- **Hosted Cloud REST API (Free / Pro SLA):** [RapidAPI Hub — AI Agent Security Firewall & QA Suite](https://rapidapi.com/KimiSilalahi766/api/ai-agent-security-firewall-and-qa-suite)
-- **Interactive Statistical Workbench & Hugging Face Space:** [kimsang-agent-suite.vercel.app/#prove-it](https://kimsang-agent-suite.vercel.app/#prove-it) · [HF Space](https://huggingface.co/spaces/Kimsang766/ai-agent-engineering-suite)
 - **Glama Online Inspector:** [glama.ai/mcp/servers/kim40404/prove-it](https://glama.ai/mcp/servers/kim40404/prove-it) · **Official Anthropic MCP Registry:** `io.github.kim40404/prove-it`
-
----
-
-## Enterprise CI Pack, Done-For-You Sprints & Sponsorship
-
-- 📦 **[Enterprise AI Agent Firewall & CI DevSecOps Pack ($19 Instant ZIP)](https://ko-fi.com/s/82815aa626)** — Production `prove-it` GitHub Actions non-regression gate, 3 hardened `.agentwall.json` policies (Fintech, SOC2, Zero-Trust CI), hardened `CLAUDE.md`, and 20-point MCP audit checklist *(IDR / DANA checkout at [kimsang-agent-suite.vercel.app/#pro-checkout](https://kimsang-agent-suite.vercel.app/#pro-checkout))*.
-- 🚀 **Fixed-Scope Engineering Sprints (48–72h PR Delivery):** [48h Web QA & Playwright Regression Sprint ($99)](https://ko-fi.com/c/78023106f9) · [Custom Website-to-MCP & Typed SDK Build ($149)](https://ko-fi.com/kimsangsilalahi/commissions?commissionAlias=e1bbfb4625)
-- ❤️ **Support Open-Source Development:** [Sponsor on Ko-fi (0% platform fee, PayPal/Card)](https://ko-fi.com/kimsangsilalahi)
-- 👨‍💻 **Author & Remote Roles:** Built by **Kimsang Silalahi** ([GitHub](https://github.com/kim40404) · [Portfolio](https://kimsilalahi.vercel.app) · [LinkedIn](https://www.linkedin.com/in/kimsang-silalahi-3a8b13308) · [kimsilalahi@gmail.com](mailto:kimsilalahi@gmail.com)).
+- 👨‍💻 **Author:** Built by **Kimsang Silalahi** ([GitHub](https://github.com/kim40404) · [Portfolio](https://kimsilalahi.vercel.app) · [Contra](https://contra.com/kimsang_silalahi_akl5uz44) · [YouTube](https://www.youtube.com/@Kimsang_Silalahi) · [kimsilalahi@gmail.com](mailto:kimsilalahi@gmail.com)).
 
 ---
 
