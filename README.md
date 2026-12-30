@@ -707,19 +707,23 @@ npm run demo         # executes the 16-run offline simulated experiment
 
 ---
 
-## Try it on Glama
+## Zero-Install Remote HTTP MCP, Cloud API & Glama
 
-The `prove-it` MCP server is listed on [Glama](https://glama.ai/mcp/servers/kim40404/prove-it), where you can:
+Run statistical A/B agent evaluations and Wilson confidence-interval checks remotely with zero local setup:
 
-- browse the server's tools and check its quality score
-- test the server online using [MCP Inspector](https://glama.ai/mcp/inspector) before installing anything
+- **Zero-Install Remote Streamable HTTP MCP URL:** `https://kimsang-agent-suite.vercel.app/api/mcp/prove-it`
+- **Hosted Cloud REST API (Free / Pro SLA):** [RapidAPI Hub — AI Agent Security Firewall & QA Suite](https://rapidapi.com/KimiSilalahi766/api/ai-agent-security-firewall-and-qa-suite)
+- **Interactive Statistical Workbench & Hugging Face Space:** [kimsang-agent-suite.vercel.app/#prove-it](https://kimsang-agent-suite.vercel.app/#prove-it) · [HF Space](https://huggingface.co/spaces/Kimsang766/ai-agent-engineering-suite)
+- **Glama Online Inspector:** [glama.ai/mcp/servers/kim40404/prove-it](https://glama.ai/mcp/servers/kim40404/prove-it) · **Official Anthropic MCP Registry:** `io.github.kim40404/prove-it`
 
 ---
 
-## Author & Commercial Integration
+## Enterprise CI Pack, Done-For-You Sprints & Sponsorship
 
-Built and maintained by **Kimsang Silalahi** ([GitHub](https://github.com/kim40404) · [Portfolio](https://kimsilalahi.vercel.app) · [LinkedIn](https://www.linkedin.com/in/kimsang-silalahi-3a8b13308)).  
-Available for **remote Applied AI / Agent Infrastructure engineering roles** and **custom MCP, agent-security, and QA automation sprints** — reach out at [kimsilalahi@gmail.com](mailto:kimsilalahi@gmail.com).
+- 📦 **[Enterprise AI Agent Firewall & CI DevSecOps Pack ($19 Instant ZIP)](https://ko-fi.com/s/82815aa626)** — Production `prove-it` GitHub Actions non-regression gate, 3 hardened `.agentwall.json` policies (Fintech, SOC2, Zero-Trust CI), hardened `CLAUDE.md`, and 20-point MCP audit checklist *(IDR / DANA checkout at [kimsang-agent-suite.vercel.app/#pro-checkout](https://kimsang-agent-suite.vercel.app/#pro-checkout))*.
+- 🚀 **Fixed-Scope Engineering Sprints (48–72h PR Delivery):** [48h Web QA & Playwright Regression Sprint ($99)](https://ko-fi.com/c/78023106f9) · [Custom Website-to-MCP & Typed SDK Build ($149)](https://ko-fi.com/kimsangsilalahi/commissions?commissionAlias=e1bbfb4625)
+- ❤️ **Support Open-Source Development:** [Sponsor on Ko-fi (0% platform fee, PayPal/Card)](https://ko-fi.com/kimsangsilalahi)
+- 👨‍💻 **Author & Remote Roles:** Built by **Kimsang Silalahi** ([GitHub](https://github.com/kim40404) · [Portfolio](https://kimsilalahi.vercel.app) · [LinkedIn](https://www.linkedin.com/in/kimsang-silalahi-3a8b13308) · [kimsilalahi@gmail.com](mailto:kimsilalahi@gmail.com)).
 
 ---
 
