@@ -10,6 +10,7 @@ Statistical A/B benchmarking harness for coding-agent instructions, skills, rule
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/kim40404/prove-it/badge)](https://scorecard.dev/viewer/?uri=github.com/kim40404/prove-it)
 [![npm version](https://img.shields.io/npm/v/prove-it-cli?color=cb3837&logo=npm)](https://www.npmjs.com/package/prove-it-cli)
 [![prove-it MCP server](https://glama.ai/mcp/servers/kim40404/prove-it/badges/score.svg)](https://glama.ai/mcp/servers/kim40404/prove-it)
+[![Listed in ToolIndex](https://toolindex.org/badges/prove-it.svg)](https://toolindex.org/tools/prove-it/)
 [![Live Showcase](https://img.shields.io/badge/live%20demo-vercel-000000?logo=vercel)](https://kimsang-agent-suite.vercel.app/#prove-it)
 ![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white)
 ![Runtime Dependencies](https://img.shields.io/badge/runtime%20dependencies-0-16a34a)
