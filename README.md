@@ -14,8 +14,10 @@ Statistical A/B benchmarking harness for coding-agent instructions, skills, rule
 ![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white)
 ![Runtime Dependencies](https://img.shields.io/badge/runtime%20dependencies-0-16a34a)
 ![Node](https://img.shields.io/badge/node-%E2%89%A518.17-339933?logo=node.js&logoColor=white)
-![Tests](https://img.shields.io/badge/tests-29%20passing-16a34a)
+![Tests](https://img.shields.io/badge/tests-54%20passing-16a34a)
 [![License: MIT](https://img.shields.io/badge/license-MIT-2563eb)](./LICENSE)
+
+**[📊 Interactive Statistical Workbench](https://kimsang-agent-suite.vercel.app/#prove-it)** · **[🔌 1-Click Zero-Install HTTP MCP](https://kimsang-agent-suite.vercel.app/#mcp-quickstart)** · **[🧪 2,400-Trial Empirical Study](https://github.com/kim40404/claude-skills-security-audit)** · **[📦 Enterprise CI Pack ($19)](https://ko-fi.com/s/82815aa626)** · **[🚀 48h Engineering Sprints](https://kimsang-agent-suite.vercel.app/#pro-checkout)**
 
 ```bash
 npx prove-it-cli init --from-git 5 --verify "npm test" --skill DietrichGebert/ponytail/skills/ponytail
